@@ -108,10 +108,12 @@ async def tournament_graph_rerank_dataset_from_config(
     logger,
     output_dir: Path,
 ) -> Dict[str, Any]:
-    if reranking_config.comparer.type != ComparerType.LISTWISE_RANK_GPT:
-        raise ValueError(
-            f"Tournament graph reranking only supports comparer.type == {ComparerType.LISTWISE_RANK_GPT}"
-        )
+    if reranking_config.comparer.type not in (
+        ComparerType.LISTWISE_RANK_GPT,
+        ComparerType.DECISIONS_CHOICE,
+        ComparerType.DECISIONS_BOOLEAN,
+    ):
+        raise ValueError(f"Unsupported tournament graph comparer: {reranking_config.comparer.type}")
     return await tournament_graph_rerank_dataset(
         dataset_raw, reranking_config, logger, output_dir
     )

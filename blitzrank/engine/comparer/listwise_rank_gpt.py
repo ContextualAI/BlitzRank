@@ -94,13 +94,9 @@ class ListwiseRankGptComparer(BaseComparer):
 
     def _prepare_doc(self, content: str) -> str:
         """Override to track trimmed docs."""
-        from .base import _tokenizer
-        text = content.replace("Title: Content: ", "").strip()
-        encoded = _tokenizer.encode(text)
-        if len(encoded) <= self.max_doc_tokens:
-            return text
-        self.num_trimmed_docs += 1
-        return _tokenizer.decode(encoded[:self.max_doc_tokens])
+        text, trimmed = self._prepare_doc_with_trim_status(content)
+        self.num_trimmed_docs += trimmed
+        return text
 
     @async_retry()
     async def compare(self, query: str, docs: List[str]) -> ListwiseRankGptResult:

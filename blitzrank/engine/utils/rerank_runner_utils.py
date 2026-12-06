@@ -25,23 +25,22 @@ class CheckpointWriter:
         self._task = asyncio.create_task(self._worker())
 
     async def _worker(self):
+        temporary = self.filepath.with_suffix(".tmp")
         while True:
             item = await self.queue.get()
             if item is None:
-                self.queue.task_done()
                 break
             query_idx, checkpoint = item
             self.state[query_idx] = checkpoint
-            with open(self.filepath, "w") as f:
+            with temporary.open("w") as f:
                 json.dump(self.state, f)
-            self.queue.task_done()
+            temporary.replace(self.filepath)
 
     async def update(self, query_idx: int, checkpoint: dict):
         await self.queue.put((query_idx, checkpoint))
 
     async def close(self):
         await self.queue.put(None)
-        await self.queue.join()
         if self._task:
             await self._task
 
@@ -74,7 +73,7 @@ def build_task_summary(
             # Top-level metrics (optional, copied directly)
             "num_rounds": int,
             "num_oracle_calls": int,
-            # Per-LLM-call logs (required)
+            # Comparison logs (required)
             "iterations": [{"input_tokens": ..., "output_tokens": ..., ...}, ...]
         }
     """
@@ -88,7 +87,7 @@ def build_task_summary(
     if not iterations:
         return summary
 
-    summary["num_llm_calls"] = len(iterations)
+    summary["num_llm_calls"] = sum(log.get("num_requests", 1) for log in iterations)
 
     # Aggregate numeric metrics
     for source_key, prefix in [

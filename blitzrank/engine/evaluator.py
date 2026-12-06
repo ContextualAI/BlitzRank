@@ -127,9 +127,10 @@ def evaluate_results(
         if trec_file.exists():
             logger.info(f"Using existing TREC file: {trec_file}")
         else:
-            results = dataset["results"]
+            temporary = trec_file.with_suffix(".tmp")
             logger.info(f"Writing TREC file to: {trec_file}")
-            EvalFunction.write_file(results, str(trec_file))
+            EvalFunction.write_file(dataset["results"], str(temporary))
+            temporary.replace(trec_file)
 
         logger.info("Running trec_eval")
         qrels_file = EvalFunction.write_qrels_file(qrels)

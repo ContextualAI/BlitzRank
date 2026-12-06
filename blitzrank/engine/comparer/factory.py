@@ -8,6 +8,7 @@ from .setwise import SetwiseComparer
 from .pairwise import PairwiseComparer
 from .listwise_rank_gpt import ListwiseRankGptComparer
 from .ctxl_api import CtxlApiComparer
+from .decisions import DecisionsPairwiseBoolean, DecisionsPairwiseChoice
 
 if TYPE_CHECKING:
     from ..config import ComparerConfig
@@ -45,6 +46,14 @@ def create_comparer(config: "ComparerConfig") -> BaseComparer:
             model=config.model,
             max_doc_tokens=config.max_doc_tokens,
             max_query_tokens=config.max_query_tokens,
+        )
+    elif config.type in (ComparerType.DECISIONS_BOOLEAN, ComparerType.DECISIONS_CHOICE):
+        comparer = DecisionsPairwiseBoolean if config.type == ComparerType.DECISIONS_BOOLEAN else DecisionsPairwiseChoice
+        return comparer(
+            model=config.model,
+            max_doc_tokens=config.max_doc_tokens,
+            max_query_tokens=config.max_query_tokens,
+            decisions_question_cap=config.decisions_question_cap,
         )
     else:
         raise ValueError(f"Unknown comparer type: {config.type}")

@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
-    "litellm>=1.50.0",
+    "litellm>=1.112.2",
     "httpx>=0.24.0",
     "tiktoken>=0.5.0",
     "loguru>=0.7.0",

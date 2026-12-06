@@ -1,5 +1,4 @@
 import asyncio
-from datetime import datetime
 
 from .engine.config import DatasetConfig, LoggingConfig, EvaluationConfig
 from .engine.dataset import load_dataset
@@ -15,8 +14,9 @@ def rank(ranker, model, query, docs, topk=10, return_stats=False):
     return indices
 
 
-def evaluate(ranker, dataset, model):
-    return asyncio.run(_evaluate_async(ranker, dataset, model))
+def evaluate(ranker, dataset, model, *, output_dir=None):
+    """Evaluate a ranker; pass a stable output directory to resume checkpointed queries."""
+    return asyncio.run(_evaluate_async(ranker, dataset, model, output_dir=output_dir))
 
 
 def _parse_dataset_string(s):
@@ -68,14 +68,14 @@ def _get_rerank_fn(selector_type):
     raise ValueError(f"Unknown selector type: {selector_type}")
 
 
-async def _evaluate_async(ranker, dataset, model):
+async def _evaluate_async(ranker, dataset, model, *, output_dir=None):
     dataset_config = _parse_dataset_string(dataset) if isinstance(dataset, str) else DatasetConfig(type="custom", name="custom")
     has_config = hasattr(ranker, "_build_reranking_config")
     reranking_config = ranker._build_reranking_config(model) if has_config else None
 
     logging_config = LoggingConfig(
-        output_dir="blitzrank_outputs",
-        experiment_name=f"blitzrank_{datetime.now().strftime('%Y%m%d_%H%M%S')}",
+        output_dir=str(output_dir) if output_dir is not None else "blitzrank_outputs",
+        experiment_name="blitzrank" if output_dir is not None else "blitzrank_{timestamp}",
         enable_wandb=False,
     )
     config_dict = {

@@ -29,26 +29,30 @@ class BaseComparer(ABC):
         self.client = LitellmClient()
 
     def _normalize_model(self, model: str) -> str:
-        if "gpt" in model and not model.startswith("openai"):
-            return f"openai/{model}"
-        if "claude" in model and not model.startswith("anthropic"):
-            return f"anthropic/{model}"
+        if "/" not in model:
+            if "gpt" in model:
+                return f"openai/{model}"
+            if "claude" in model:
+                return f"anthropic/{model}"
         return model
 
-    def _trim_to_tokens(self, text: str, max_tokens: int) -> str:
+    def _trim_to_tokens(self, text: str, max_tokens: int) -> tuple[str, bool]:
         encoded = _tokenizer.encode(text)
         if len(encoded) <= max_tokens:
-            return text
-        return _tokenizer.decode(encoded[:max_tokens])
+            return text, False
+        return _tokenizer.decode(encoded[:max_tokens]), True
 
-    def _prepare_doc(self, content: str) -> str:
+    def _prepare_doc_with_trim_status(self, content: str) -> tuple[str, bool]:
         return self._trim_to_tokens(
             content.replace("Title: Content: ", "").strip(),
             self.max_doc_tokens
         )
 
+    def _prepare_doc(self, content: str) -> str:
+        return self._prepare_doc_with_trim_status(content)[0]
+
     def _prepare_query(self, query: str) -> str:
-        return self._trim_to_tokens(query.strip(), self.max_query_tokens)
+        return self._trim_to_tokens(query.strip(), self.max_query_tokens)[0]
 
     @abstractmethod
     async def compare(self, query: str, docs: List[str]) -> CompareResultBase:

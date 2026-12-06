@@ -22,7 +22,7 @@ def _extract_stats_from_logs(logs: list[dict]) -> Dict[str, Any]:
     thought_tokens = sum(log.get("thought_tokens", 0) for log in logs)
     
     return {
-        "num_llm_calls": len(logs),
+        "num_llm_calls": sum(log.get("num_requests", 1) for log in logs),
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
         "thought_tokens": thought_tokens,
@@ -55,9 +55,13 @@ def _make_task(query, docs):
 
 
 class BlitzRank(Ranker):
-    def __init__(self, window_size: int = 20, top_m: int = 10):
+    def __init__(
+        self, window_size: int = 20, top_m: int = 10,
+        comparer_type: ComparerType | str = ComparerType.LISTWISE_RANK_GPT,
+    ):
         self.window_size = window_size
         self.top_m = top_m
+        self.comparer_type = ComparerType(comparer_type)
 
     async def __call__(self, query, docs, topk, model):
         from .engine.algorithms.tournament_graph.experimental_interface import (
@@ -65,7 +69,7 @@ class BlitzRank(Ranker):
             LLMCompareOracle, TournamentGraphRerankConfig,
         )
         ws = min(self.window_size, len(docs))
-        oracle = LLMCompareOracle(ws, ComparerConfig(type=ComparerType.LISTWISE_RANK_GPT, model=model))
+        oracle = LLMCompareOracle(ws, ComparerConfig(type=self.comparer_type, model=model))
         hits = _make_hits(docs)
         contents = [
             SingleContent(content=d, qid="0", docid=str(i), rank=i + 1, score=len(docs) - i, orig_idx=i)
@@ -82,7 +86,7 @@ class BlitzRank(Ranker):
     def _build_reranking_config(self, model):
         return RerankingConfig(
             selector=SelectorConfig(type="tournament_graph", window_size=self.window_size, top_m=self.top_m),
-            comparer=ComparerConfig(type=ComparerType.LISTWISE_RANK_GPT, model=model),
+            comparer=ComparerConfig(type=self.comparer_type, model=model),
         )
 
 

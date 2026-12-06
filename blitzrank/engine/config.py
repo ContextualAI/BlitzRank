@@ -9,6 +9,8 @@ class ComparerType(Enum):
     SETWISE = "setwise"
     PAIRWISE = "pairwise"
     CTXL_API = "ctxl_api"
+    DECISIONS_CHOICE = "decisions_choice"
+    DECISIONS_BOOLEAN = "decision_boolean"
 
 
 @dataclass
@@ -96,6 +98,7 @@ class ComparerConfig:
     max_query_tokens: int = 1024
     max_concurrent_requests: int = 3
     temperature: Optional[float] = None
+    decisions_question_cap: int = 128
 
     def __post_init__(self):
         if isinstance(self.type, str):
@@ -182,7 +185,7 @@ class Config:
                 "pairwise",
             ]:
                 raise ValueError(f"Unknown selector type: {reranking.selector.type}")
-            if reranking.comparer.type not in [ComparerType.LISTWISE_RANK_GPT, ComparerType.SETWISE, ComparerType.PAIRWISE, ComparerType.CTXL_API]:
+            if not isinstance(reranking.comparer.type, ComparerType):
                 raise ValueError(f"Unknown comparer type: {reranking.comparer.type}")
             if (
                 not isinstance(reranking.max_parallel_requests, int)

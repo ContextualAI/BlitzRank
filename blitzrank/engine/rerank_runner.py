@@ -57,12 +57,16 @@ async def run_with_checkpoints(
                 logger.exception(f"Error processing item query_{idx}: {e}")
                 raise
 
+    tasks = [asyncio.create_task(run_item(item, idx)) for idx, item in enumerate(items)]
     try:
-        tasks = [run_item(item, idx) for idx, item in enumerate(items)]
         task_results = await tqdm_async.gather(*tasks, desc=description)
         for result, item_logs, idx in task_results:
             results[idx] = result
             logs[idx] = item_logs
         return results, logs
     finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         await checkpoint_writer.close()
